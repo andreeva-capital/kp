@@ -1,0 +1,552 @@
+import React, { useState } from 'react';
+
+// --- ИКОНКИ ---
+const Check = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>);
+const MessageCircle = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>);
+const ChevronDown = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6"/></svg>);
+const CalculatorIcon = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>);
+const TrendingUp = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>);
+const ClipboardList = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>);
+const PieChart = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>);
+const ArrowRight = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>);
+const AlertCircle = ({ className }) => (<svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>);
+
+// --- ПЕРЕИСПОЛЬЗУЕМЫЕ КОМПОНЕНТЫ ---
+const Section = ({ children, className = "", id = "" }) => (
+  <section id={id} className={`py-20 md:py-32 px-6 md:px-12 lg:px-24 max-w-7xl mx-auto ${className}`}>
+    {children}
+  </section>
+);
+
+const SectionTitle = ({ children, align = "left", subtitle = "" }) => (
+  <div className={`mb-16 md:mb-24 ${align === 'center' ? 'text-center mx-auto' : ''} max-w-4xl`}>
+    <h2 className="text-4xl md:text-5xl lg:text-6xl mb-6 leading-tight font-serif text-[#f3efe8]">
+      {children}
+    </h2>
+    {subtitle && (
+      <p className="text-lg md:text-xl text-[#cfc7bc] font-light leading-relaxed max-w-3xl">
+        {subtitle}
+      </p>
+    )}
+  </div>
+);
+
+const Button = ({ children, variant = "primary", className = "", onClick }) => {
+  const baseStyle = "inline-flex items-center justify-center px-8 py-4 text-sm md:text-base font-medium transition-all duration-300 rounded-sm cursor-pointer";
+  const variants = {
+    primary: "bg-[#9b7a50] text-[#f3efe8] hover:bg-[#b28a58]",
+    secondary: "bg-transparent border border-white/20 text-[#f3efe8] hover:border-[#9b7a50] hover:bg-[#9b7a50]/10"
+  };
+  return (
+    <button onClick={onClick} className={`${baseStyle} ${variants[variant]} ${className}`}>
+      {children}
+    </button>
+  );
+};
+
+const scrollToCalc = () => {
+  const el = document.getElementById('calculator');
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+};
+
+// --- СЕКЦИИ ---
+const HeroSection = () => (
+  <div className="relative min-h-[95vh] flex items-center pt-20 pb-16 px-6 md:px-12 lg:px-24">
+    <div className="absolute inset-0 z-0 bg-[#0b0b0b]" />
+    <div className="absolute inset-0 z-0 bg-gradient-to-r from-[#070707] via-[#070707]/90 to-[#070707]/30" />
+    
+    <div className="relative z-10 max-w-4xl pt-12 md:pt-0">
+      <div className="inline-block px-4 py-1 border border-[#9b7a50]/30 rounded-full text-[#9b7a50] text-xs uppercase tracking-widest font-semibold mb-8">
+        Для собственников и управляющих
+      </div>
+      <h1 className="text-5xl md:text-7xl lg:text-[80px] mb-8 leading-[1.05] font-serif">
+        Рост прибыли для <br/><span className="text-[#9b7a50] italic">ресторанного</span> бизнеса
+      </h1>
+      <p className="text-xl md:text-2xl text-[#cfc7bc] mb-12 font-light leading-relaxed max-w-2xl">
+        Помогаю собственникам и управляющим ресторанов находить скрытые потери, наводить порядок в цифрах и принимать решения на основе реальной экономики бизнеса.
+      </p>
+      
+      <ul className="mb-14 space-y-4">
+        {[
+          "Аудит финансовых потерь и слабых зон",
+          "Разбор unit-экономики, food cost и управленческой модели",
+          "Практические рекомендации без абстрактного консалтинга"
+        ].map((item, i) => (
+          <li key={i} className="flex items-start">
+            <Check className="w-6 h-6 text-[#9b7a50] mr-4 flex-shrink-0 mt-0.5" />
+            <span className="text-lg text-[#f3efe8]/90">{item}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex flex-col sm:flex-row gap-4">
+        <Button>
+          <MessageCircle className="w-5 h-5 mr-2" />
+          Запросить аудит
+        </Button>
+        <Button variant="secondary" onClick={scrollToCalc}>
+          Рассчитать возможные потери
+        </Button>
+      </div>
+    </div>
+  </div>
+);
+
+const PainPointsSection = () => (
+  <Section>
+    <SectionTitle subtitle="Часть проблем выглядит как обычная операционная текучка, но именно в этих зонах ресторан недополучает деньги каждый месяц.">
+      Где ресторан чаще всего <br/>теряет прибыль
+    </SectionTitle>
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {[
+        { title: "Food cost выше нормы", desc: "Закупка, списания, порча, неправильная калькуляция и отсутствие регулярного контроля съедают маржу." },
+        { title: "ФОТ не связан с эффективностью", desc: "Команда стоит дорого, но нагрузка, графики и результат зала и кухни не сбалансированы." },
+        { title: "Выручка есть, а прибыли нет", desc: "Оборот ресторана может выглядеть нормально, но деньги «растворяются» в косвенных расходах и потерях." },
+        { title: "Нет прозрачной модели управления", desc: "Ресторан управляется вручную, решения зависят от отдельных людей, а не от системы и понятных цифр." },
+        { title: "Слабый контроль списаний", desc: "Небольшие регулярные утечки (скидки, комплименты, списания) в сумме дают существенную просадку по прибыли." },
+        { title: "Нет связи процессов и финансов", desc: "Собственник не видит, какие решения в зале, кухне, закупках и управлении реально влияют на деньги." }
+      ].map((pain, i) => (
+        <div key={i} className="p-8 border border-white/5 bg-[#111] rounded-sm hover:border-[#9b7a50]/50 transition-colors duration-500 group">
+          <h3 className="text-2xl mb-4 group-hover:text-[#9b7a50] transition-colors font-serif text-[#f3efe8]">
+            {pain.title}
+          </h3>
+          <p className="text-[#cfc7bc] font-light leading-relaxed">
+            {pain.desc}
+          </p>
+        </div>
+      ))}
+    </div>
+  </Section>
+);
+
+const WhatIsIncludedSection = () => (
+  <Section className="bg-[#0b0b0b]">
+    <SectionTitle align="center">Что даёт аудит ресторану</SectionTitle>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+      {[
+        { icon: <TrendingUp className="w-8 h-8 text-[#9b7a50]" />, title: "Финансовая диагностика", desc: "Проверка, где заведение действительно зарабатывает, а где теряет деньги." },
+        { icon: <ClipboardList className="w-8 h-8 text-[#9b7a50]" />, title: "Разбор управленческой модели", desc: "Понимание, как ресторан управляется фактически и какие ограничения мешают результату." },
+        { icon: <PieChart className="w-8 h-8 text-[#9b7a50]" />, title: "Проверка unit-экономики", desc: "Разбор food cost, косвенных расходов, ФОТ, закупок, движения денег и логики расходов." },
+        { icon: <Check className="w-8 h-8 text-[#9b7a50]" />, title: "Основа для практических изменений", desc: "Результат аудита — это не «мнение консультанта», а база для решений: что менять и как повышать прибыль." }
+      ].map((feature, i) => (
+        <div key={i} className="flex flex-col sm:flex-row items-start p-8 md:p-10 border border-white/5 bg-[#070707]">
+          <div className="mb-6 sm:mb-0 sm:mr-8 bg-[#111] p-4 rounded-full border border-white/5 flex-shrink-0">
+            {feature.icon}
+          </div>
+          <div>
+            <h3 className="text-2xl mb-3 font-serif text-[#f3efe8]">{feature.title}</h3>
+            <p className="text-[#cfc7bc] font-light leading-relaxed">{feature.desc}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </Section>
+);
+
+// Инпут для калькулятора выделен в отдельный стабильный компонент
+const InputField = ({ label, value, onChange, type = "text", suffix = "", min, max, step }) => {
+  const formatNumber = (num) => {
+    if (isNaN(num) || num === null) return '';
+    return new Intl.NumberFormat('ru-RU').format(Math.round(num));
+  };
+  
+  const parseNumber = (str) => {
+    const val = String(str).replace(/\D/g, '');
+    return val === '' ? 0 : Number(val);
+  };
+
+  return (
+    <div className="mb-6">
+      <div className="flex justify-between mb-2">
+        <label className="text-sm text-[#cfc7bc] font-medium">{label}</label>
+      </div>
+      <div className="relative">
+        {type === "range" ? (
+          <div className="flex items-center gap-4">
+             <input 
+                type="range" 
+                min={min} max={max} step={step || 1}
+                value={value}
+                onChange={(e) => onChange(Number(e.target.value))}
+                className="w-full h-1 bg-[#222] rounded-lg appearance-none cursor-pointer accent-[#9b7a50]"
+              />
+              <span className="text-lg w-16 text-right font-light text-[#f3efe8]">{value}{suffix}</span>
+          </div>
+        ) : (
+          <div className="relative flex items-center">
+            <input
+              type="text"
+              value={formatNumber(value)}
+              onChange={(e) => onChange(parseNumber(e.target.value))}
+              className="w-full bg-[#070707] border border-white/10 rounded-sm py-3 px-4 text-[#f3efe8] focus:outline-none focus:border-[#9b7a50] transition-colors"
+            />
+            {suffix && <span className="absolute right-4 text-[#cfc7bc] pointer-events-none">{suffix}</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const CalculatorSection = () => {
+  const [data, setData] = useState({
+    revenue: 5000000,
+    actualFC: 35,
+    targetFC: 28,
+    fot: 1500000,
+    writeoffs: 150000,
+    discounts: 50000,
+    indirect: 800000,
+    cashGap: 0,
+    financingRate: 20
+  });
+
+  const handleChange = (field) => (value) => {
+    setData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const rev = Number(data.revenue) || 0;
+  const afc = Number(data.actualFC) || 0;
+  const tfc = Number(data.targetFC) || 0;
+  const foodCostLoss = rev * Math.max(afc - tfc, 0) / 100;
+  const writeoffLoss = Number(data.writeoffs) || 0;
+  const discountLoss = Number(data.discounts) || 0;
+  const cashGapCostMonth = (Number(data.cashGap) || 0) * ((Number(data.financingRate) || 0) / 100) / 12;
+  
+  const totalLossMonth = foodCostLoss + writeoffLoss + discountLoss + cashGapCostMonth;
+  const totalLossYear = totalLossMonth * 12;
+
+  const formatDisplay = (num) => new Intl.NumberFormat('ru-RU').format(Math.round(num));
+
+  const getInterpretationText = (loss) => {
+    if (loss === 0) return "Настроенная система. Аудит поможет найти скрытые точки роста.";
+    if (loss < 200000) return "Небольшие, но регулярные утечки. Аудит поможет выстроить систему контроля и быстро вернуть эти деньги в прибыль.";
+    if (loss < 800000) return "Существенные потери. Ресторан теряет значимую часть маржи. Требуется срочная диагностика и корректировка управленческой модели.";
+    return "Критическая зона потерь. Бизнес-модель нуждается в глубоком аудите экономики, процессов и управленческой структуры для предотвращения кассовых разрывов.";
+  };
+
+  return (
+    <Section id="calculator" className="bg-[#0b0b0b] border-y border-white/5">
+      <SectionTitle subtitle="Калькулятор показывает ориентировочный объём потерь на основе ключевых зон ресторанного бизнеса. Это не заменяет аудит, но помогает быстро увидеть масштаб проблемы.">
+        Рассчитайте возможные потери ресторана
+      </SectionTitle>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+        <div className="lg:col-span-7 bg-[#111] p-6 md:p-10 border border-white/5 rounded-sm">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+            <InputField label="Средняя выручка в месяц" value={data.revenue} onChange={handleChange('revenue')} suffix="₽" />
+            <InputField label="ФОТ в месяц (справочно)" value={data.fot} onChange={handleChange('fot')} suffix="₽" />
+            <InputField label="Фактический food cost" value={data.actualFC} onChange={handleChange('actualFC')} type="range" min="0" max="100" suffix="%" />
+            <InputField label="Целевой food cost" value={data.targetFC} onChange={handleChange('targetFC')} type="range" min="0" max="100" suffix="%" />
+            <InputField label="Неучтённые списания (мес)" value={data.writeoffs} onChange={handleChange('writeoffs')} suffix="₽" />
+            <InputField label="Скидки, утечки (мес)" value={data.discounts} onChange={handleChange('discounts')} suffix="₽" />
+            <InputField label="Косвенные расходы (мес)" value={data.indirect} onChange={handleChange('indirect')} suffix="₽" />
+            <InputField label="Средний кассовый разрыв" value={data.cashGap} onChange={handleChange('cashGap')} suffix="₽" />
+            
+            <div className="md:col-span-2 mt-2 border-t border-white/5 pt-6">
+                <InputField label="Стоимость финансирования (годовых)" value={data.financingRate} onChange={handleChange('financingRate')} type="range" min="0" max="60" suffix="%" />
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 lg:sticky lg:top-24">
+          <div className="bg-[#070707] p-8 border border-[#9b7a50]/30 rounded-sm relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
+              <CalculatorIcon className="w-48 h-48" />
+            </div>
+            
+            <div className="relative z-10">
+              <h3 className="text-xl text-[#cfc7bc] mb-2 uppercase tracking-wide font-semibold text-xs">Итог расчёта</h3>
+              
+              <div className="mb-8">
+                <div className="text-sm text-[#cfc7bc] mb-1">Ориентировочные потери в месяц</div>
+                <div className="text-5xl lg:text-6xl text-[#9b7a50] font-serif">
+                  {formatDisplay(totalLossMonth)} <span className="text-2xl">₽</span>
+                </div>
+              </div>
+
+              <div className="mb-10">
+                <div className="text-sm text-[#cfc7bc] mb-1">Ориентировочные потери в год</div>
+                <div className="text-3xl text-[#f3efe8] font-serif">
+                  {formatDisplay(totalLossYear)} <span className="text-xl">₽</span>
+                </div>
+              </div>
+
+              <div className="space-y-4 mb-10 text-sm border-t border-white/10 pt-6">
+                <div className="flex justify-between">
+                  <span className="text-[#cfc7bc]">На превышении food cost:</span>
+                  <span className="text-[#f3efe8]">{formatDisplay(foodCostLoss)} ₽/мес</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#cfc7bc]">На списаниях и порче:</span>
+                  <span className="text-[#f3efe8]">{formatDisplay(writeoffLoss)} ₽/мес</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#cfc7bc]">На скидках и утечках:</span>
+                  <span className="text-[#f3efe8]">{formatDisplay(discountLoss)} ₽/мес</span>
+                </div>
+                {cashGapCostMonth > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-[#cfc7bc]">Стоимость разрыва:</span>
+                    <span className="text-[#f3efe8]">{formatDisplay(cashGapCostMonth)} ₽/мес</span>
+                  </div>
+                )}
+                
+                <div className="flex justify-between mt-4 pt-4 border-t border-white/5 text-[13px] text-[#cfc7bc]/70 italic">
+                  <span>ФОТ (диагностический показатель):</span>
+                  <span>{formatDisplay(Number(data.fot) || 0)} ₽/мес</span>
+                </div>
+              </div>
+
+              <div className="bg-[#111] p-4 rounded-sm border-l-2 border-[#9b7a50] mb-8">
+                <p className="text-sm text-[#cfc7bc] leading-relaxed">
+                  {getInterpretationText(totalLossMonth)}
+                </p>
+              </div>
+
+              <Button className="w-full">Обсудить аудит ресторана</Button>
+              
+              <p className="text-[11px] text-[#cfc7bc]/50 mt-6 leading-tight">
+                <AlertCircle className="w-3 h-3 inline mr-1 -mt-0.5" />
+                Важно: расчёт является ориентировочной моделью и не заменяет полноценный финансово-управленческий аудит.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+};
+
+const HowItWorksSection = () => (
+  <Section>
+    <SectionTitle align="center">Как проходит работа</SectionTitle>
+    <div className="max-w-4xl mx-auto relative">
+      <div className="absolute left-[15px] top-4 bottom-4 w-px bg-white/10 hidden md:block" />
+      <div className="space-y-12">
+        {[
+          { title: "Вводный разговор", desc: "Знакомство с рестораном, понимание формата бизнеса, обсуждение ключевых проблем." },
+          { title: "Сбор данных", desc: "Отчётность, доступы, финансовые показатели, роли и операционные данные." },
+          { title: "Интервью и диагностика", desc: "Разбор реальной модели управления и анализ, как ресторан устроен фактически." },
+          { title: "Финансовый анализ", desc: "Проверка движения денег, затрат, food cost, косвенных расходов и ограничений." },
+          { title: "Выводы и рекомендации", desc: "Структурный отчёт, список проблем, причины потерь и шаги по исправлению." }
+        ].map((step, i) => (
+          <div key={i} className="relative flex flex-col md:flex-row items-start">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-[#070707] border border-[#9b7a50] text-[#9b7a50] text-sm font-bold z-10 mb-4 md:mb-0 md:mr-8 flex-shrink-0">
+              {i + 1}
+            </div>
+            <div className="bg-[#111] border border-white/5 p-6 md:p-8 rounded-sm flex-grow w-full group hover:border-[#9b7a50]/30 transition-colors">
+              <h3 className="text-xl md:text-2xl mb-3 font-serif text-[#f3efe8]">{step.title}</h3>
+              <p className="text-[#cfc7bc] font-light leading-relaxed">{step.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </Section>
+);
+
+const StageOneSection = () => (
+  <Section className="bg-[#111] border-y border-white/5">
+    <SectionTitle subtitle="Первый этап нужен, чтобы объективно понять, как ресторан управляется фактически, где теряет деньги и какие управленческие решения мешают финансовому результату.">
+      Первый этап: диагностика управления и финансов
+    </SectionTitle>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mt-16">
+      <div className="bg-[#070707] p-8 md:p-10 border border-white/5">
+        <div className="flex justify-between items-start mb-6">
+          <h3 className="text-2xl lg:text-3xl pr-4 font-serif text-[#f3efe8]">1. Оценка структуры управления</h3>
+          <span className="text-[#9b7a50] text-sm whitespace-nowrap bg-[#9b7a50]/10 px-3 py-1 rounded-full border border-[#9b7a50]/20">до 2-х недель</span>
+        </div>
+        <p className="text-[#cfc7bc] font-light mb-8 pb-8 border-b border-white/5">Сформировать целостное представление о том, как ресторан управляется фактически, и выявить ограничения.</p>
+        <div className="space-y-6">
+          <div>
+            <h4 className="text-sm uppercase tracking-wider text-[#f3efe8]/50 font-semibold mb-3">Что входит</h4>
+            <ul className="space-y-2 text-[#cfc7bc] font-light text-sm md:text-base">
+              {["Интервью с участниками", "Сбор данных по ролям", "Анализ структуры управления", "Оценка уровня управляемости", "Выявление узких мест"].map((li, i) => (
+                <li key={i} className="flex items-start"><Check className="w-4 h-4 text-[#9b7a50] mt-1 mr-3 shrink-0"/>{li}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="pt-4 border-t border-white/5">
+            <h4 className="text-sm uppercase tracking-wider text-[#f3efe8]/50 font-semibold mb-3">Результат</h4>
+            <p className="text-[#f3efe8] font-light text-sm leading-relaxed">Описание фактической модели управления и перечень проблем.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-[#070707] p-8 md:p-10 border border-white/5">
+        <div className="flex justify-between items-start mb-6">
+          <h3 className="text-2xl lg:text-3xl pr-4 font-serif text-[#f3efe8]">2. Финансово-экономический анализ</h3>
+          <span className="text-[#9b7a50] text-sm whitespace-nowrap bg-[#9b7a50]/10 px-3 py-1 rounded-full border border-[#9b7a50]/20">до 2-х недель</span>
+        </div>
+        <p className="text-[#cfc7bc] font-light mb-8 pb-8 border-b border-white/5">Понять текущее финансовое состояние ресторана и проверить управленческую картину по цифрам.</p>
+        <div className="space-y-6">
+          <div>
+            <h4 className="text-sm uppercase tracking-wider text-[#f3efe8]/50 font-semibold mb-3">Что входит</h4>
+            <ul className="space-y-2 text-[#cfc7bc] font-light text-sm md:text-base">
+              {["Анализ отчетности", "Анализ потоков (ФОТ, закупки)", "Проверка связи денег с работой", "Распределение расходов", "Анализ кассовых разрывов"].map((li, i) => (
+                <li key={i} className="flex items-start"><Check className="w-4 h-4 text-[#9b7a50] mt-1 mr-3 shrink-0"/>{li}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="pt-4 border-t border-white/5">
+            <h4 className="text-sm uppercase tracking-wider text-[#f3efe8]/50 font-semibold mb-3">Результат</h4>
+            <p className="text-[#f3efe8] font-light text-sm leading-relaxed">Оценка корректности отчетности, выявление зон отсутствия контроля, расчет разрывов.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Section>
+);
+
+const ResultsSection = () => (
+  <Section>
+    <div className="max-w-4xl">
+      <h2 className="text-4xl md:text-5xl lg:text-6xl mb-12 leading-tight font-serif text-[#f3efe8]">Что вы получите по итогам первого этапа</h2>
+      <div className="space-y-4 mb-12">
+        {[
+          "Объективную оценку финансового состояния ресторана",
+          "Понимание, зарабатывает ли ресторан ту маржинальность, на которую рассчитывает",
+          "Перечень факторов и управленческих решений, которые снижают прибыль",
+          "Понимание, какие изменения нужны в управлении, контроле и модели",
+          "Отчет в виде последовательных шагов по достижению цели"
+        ].map((res, i) => (
+          <div key={i} className="flex items-center p-6 bg-[#111] border border-white/5 rounded-sm hover:border-[#9b7a50]/40 transition-colors">
+            <ArrowRight className="w-6 h-6 text-[#9b7a50] mr-6 flex-shrink-0" />
+            <p className="text-lg text-[#f3efe8] font-light">{res}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-xl text-[#cfc7bc] font-light italic border-l-2 border-[#9b7a50] pl-6 py-2">
+        Итог первого этапа — это не набор разрозненных комментариев, а понятный управленческий документ, на основе которого можно принимать следующие решения.
+      </p>
+    </div>
+  </Section>
+);
+
+const NextStagesSection = () => (
+  <Section className="bg-[#0b0b0b]">
+    <div className="text-center mb-16">
+      <h2 className="text-3xl md:text-4xl lg:text-5xl mb-6 font-serif text-[#f3efe8]">Следующие этапы возможны только после аудита</h2>
+      <p className="text-[#cfc7bc] max-w-2xl mx-auto font-light">
+        Дальнейшая работа зависит от результатов диагностики. Мы не навязываем шаблонные решения до того, как увидим реальную картину.
+      </p>
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+      <div className="p-8 border border-[#9b7a50]/20 bg-gradient-to-b from-[#111] to-[#070707] rounded-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-[#9b7a50]/5 rounded-bl-full group-hover:bg-[#9b7a50]/10 transition-colors" />
+        <h3 className="text-2xl mb-4 relative z-10 font-serif text-[#f3efe8]">Этап 2. Проект изменений</h3>
+        <p className="text-[#cfc7bc] font-light mb-6 relative z-10 text-sm md:text-base">
+          Приоритизация проблем, разработка решений, новая логика фин. контроля, изменение управленческой модели и создание дорожной карты.
+        </p>
+        <div className="text-[#f3efe8] text-sm font-semibold uppercase tracking-wider relative z-10">Результат: понятный план внедрения</div>
+      </div>
+      <div className="p-8 border border-[#9b7a50]/20 bg-gradient-to-b from-[#111] to-[#070707] rounded-sm relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-[#9b7a50]/5 rounded-bl-full group-hover:bg-[#9b7a50]/10 transition-colors" />
+        <h3 className="text-2xl mb-4 relative z-10 font-serif text-[#f3efe8]">Этап 3. Сопровождение</h3>
+        <p className="text-[#cfc7bc] font-light mb-6 relative z-10 text-sm md:text-base">
+          Сопровождение внедрения рекомендаций, проверка исполнения, контроль дисциплины цифр и изменений в управлении.
+        </p>
+        <div className="text-[#f3efe8] text-sm font-semibold uppercase tracking-wider relative z-10">Результат: изменения закрепляются в работе</div>
+      </div>
+    </div>
+  </Section>
+);
+
+const WhyUsefulSection = () => (
+  <Section className="bg-[#111]">
+    <SectionTitle>Почему такой аудит особенно полезен ресторанному бизнесу</SectionTitle>
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      {[
+        { title: "Много скрытых регулярных потерь", desc: "Часть из них выглядит незначительно по отдельности, но системно съедает прибыль месяц за месяцем." },
+        { title: "Выручка — это еще не прибыль", desc: "Даже хороший оборот не гарантирует устойчивую прибыльность, если хромает дисциплина управления." },
+        { title: "Зависимость от «ручного контроля»", desc: "Когда система не собрана, бизнес становится зависим от людей и их настроения, а не от правил и цифр." },
+        { title: "Сложно отделить проблемы от симптомов", desc: "Собственник видит снижение прибыли, но не всегда понимает, где причина: в закупке, ФОТ, процессах или управлении." }
+      ].map((card, i) => (
+        <div key={i} className="p-8 bg-[#070707] border border-white/5 rounded-sm hover:bg-[#111] transition-colors">
+          <h3 className="text-xl md:text-2xl mb-4 text-[#9b7a50] font-serif">{card.title}</h3>
+          <p className="text-[#cfc7bc] font-light leading-relaxed">{card.desc}</p>
+        </div>
+      ))}
+    </div>
+  </Section>
+);
+
+const FAQSection = () => {
+  const [openIdx, setOpenIdx] = useState(0);
+  const faqs = [
+    { q: "Это аудит только цифр или ещё и управления?", a: "Это финансово-управленческий аудит. Проверяются не только цифры, но и то, как ресторан управляется фактически." },
+    { q: "Подходит ли это только для проблемных ресторанов?", a: "Нет. Услуга полезна и стабильно работающим ресторанам, которые хотят увидеть скрытые зоны потерь." },
+    { q: "Что нужно от клиента на старте?", a: "Нужны вводные по бизнесу, доступы к ключевым системам учета, базовая управленческая отчетность и готовность к интервью." },
+    { q: "Что будет итогом аудита?", a: "Структурный отчет с объективной оценкой финансового состояния ресторана, детальным перечнем проблемных зон и шагами по их устранению." },
+    { q: "Можно ли сразу внедрять изменения без аудита?", a: "Можно, но это повышает риск «лечить следствия, а не причины». Аудит нужен, чтобы сначала увидеть реальную картину." }
+  ];
+
+  return (
+    <Section>
+      <SectionTitle align="center">Частые вопросы</SectionTitle>
+      <div className="max-w-3xl mx-auto">
+        {faqs.map((faq, i) => (
+          <div key={i} className="mb-4 border-b border-white/10 pb-2">
+            <button 
+              className="w-full flex justify-between items-center py-4 text-left focus:outline-none group cursor-pointer"
+              onClick={() => setOpenIdx(openIdx === i ? -1 : i)}
+            >
+              <span className={`text-lg md:text-xl transition-colors font-serif ${openIdx === i ? 'text-[#9b7a50]' : 'text-[#f3efe8] group-hover:text-[#9b7a50]'}`}>
+                {faq.q}
+              </span>
+              <ChevronDown className={`w-5 h-5 text-[#cfc7bc] transition-transform duration-300 ${openIdx === i ? 'rotate-180 text-[#9b7a50]' : ''}`} />
+            </button>
+            <div className={`overflow-hidden transition-all duration-300 ease-in-out ${openIdx === i ? 'max-h-48 opacity-100 pb-6' : 'max-h-0 opacity-0'}`}>
+              <p className="text-[#cfc7bc] font-light leading-relaxed pr-8">{faq.a}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+};
+
+const FinalCTASection = () => (
+  <Section className="relative py-32 border-t border-[#9b7a50]/20 overflow-hidden bg-[#070707]">
+    <div className="absolute inset-0 z-0 bg-gradient-to-t from-[#0b0b0b] via-[#0b0b0b]/80 to-[#070707]" />
+    <div className="relative z-10 max-w-4xl mx-auto text-center">
+      <h2 className="text-4xl md:text-5xl lg:text-6xl mb-8 leading-tight font-serif text-[#f3efe8]">
+        Если ресторан уже работает, это ещё <span className="text-[#9b7a50] italic">не значит</span>, что он управляется эффективно
+      </h2>
+      <p className="text-xl text-[#cfc7bc] font-light mb-12 max-w-2xl mx-auto">
+        Аудит помогает увидеть реальную экономику ресторана, найти точки потери и принять решения на основе фактов, а не ощущений.
+      </p>
+      <div className="flex flex-col sm:flex-row justify-center gap-4 mb-12">
+        <Button>Запросить аудит</Button>
+        <Button variant="secondary">Написать в Telegram</Button>
+      </div>
+      <div className="flex flex-wrap justify-center gap-x-8 gap-y-4 text-sm text-[#cfc7bc]/70 font-light">
+        <span className="flex items-center"><Check className="w-4 h-4 mr-2 opacity-50"/> Без обязательств на дальнейшее внедрение</span>
+        <span className="flex items-center"><Check className="w-4 h-4 mr-2 opacity-50"/> Сначала диагностика, потом решения</span>
+        <span className="flex items-center"><Check className="w-4 h-4 mr-2 opacity-50"/> Только предметный разговор</span>
+      </div>
+    </div>
+  </Section>
+);
+
+// --- ГЛАВНЫЙ КОМПОНЕНТ ---
+const App = () => {
+  return (
+    <div className="min-h-screen bg-[#070707] text-[#f3efe8] font-sans selection:bg-[#9b7a50] selection:text-white">
+      <HeroSection />
+      <PainPointsSection />
+      <WhatIsIncludedSection />
+      <CalculatorSection />
+      <HowItWorksSection />
+      <StageOneSection />
+      <ResultsSection />
+      <NextStagesSection />
+      <WhyUsefulSection />
+      <FAQSection />
+      <FinalCTASection />
+    </div>
+  );
+};
+
+export default App;
